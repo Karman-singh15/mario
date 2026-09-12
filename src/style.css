@@ -7,7 +7,6 @@
 
 :root {
   --paper:   #EDEDEA;
-  --paper-2: #F6F6F3;
   --ink:     #17181B;
   --muted:   #6B6D72;
   --rule:    rgba(23, 24, 27, 0.13);
@@ -25,7 +24,6 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --paper:   #141517;
-    --paper-2: #1C1D21;
     --ink:     #EDEDE9;
     --muted:   #94969B;
     --rule:    rgba(237, 237, 233, 0.15);
@@ -74,6 +72,8 @@ code {
   justify-self: center;
   display: grid;
   place-items: center;
+  perspective: 1500px;
+  perspective-origin: 56% 42%;
 }
 
 /* The pool of shadow the console floats over. */
@@ -124,8 +124,11 @@ code {
     0 10px 18px -8px rgba(35, 32, 28, 0.28),
     0 34px 46px -22px rgba(35, 32, 28, 0.42),
     0 60px 80px -40px rgba(35, 32, 28, 0.5);
-  transform: perspective(1600px) rotateY(-8deg) rotate(-4deg);
+  transform: rotateY(-8deg) rotateZ(-4deg);
   transform-origin: 55% 50%;
+  /* Real depth: the parts below sit at their own Z, so they part company with
+     the shell as it turns instead of sliding as one flat picture. */
+  transform-style: preserve-3d;
   /* Its own compositing layer, so drifting it does not re-rasterise the
      screen every frame and set the pixels shimmering. */
   will-change: translate;
@@ -140,6 +143,7 @@ code {
   border: 1px solid rgba(255, 255, 255, 0.5);
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.045);
   pointer-events: none;
+  translate: 0 0 1px;
 }
 
 /* Ribbed vent on the left edge. */
@@ -207,6 +211,7 @@ code {
     repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 3px),
     linear-gradient(180deg, #F6F4EF, #BDB9B1);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.32);
+  translate: 0 0 4px;
   transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -328,15 +333,19 @@ code {
 
 /* Every physical key sinks into the shell when pressed. */
 .key {
+  --z: 7px;
+  --z-press: 1px;
   border: 0;
   cursor: pointer;
-  transition: transform 60ms ease, box-shadow 60ms ease, filter 120ms ease;
+  translate: 0 0 var(--z);
+  transition: translate 70ms ease, box-shadow 70ms ease, filter 120ms ease;
 }
 
 .key:hover { filter: brightness(1.06); }
 
+/* Pressing drives the key back toward the shell face, not down the page. */
 .key.is-pressed {
-  transform: translateY(2px);
+  translate: 0 0 var(--z-press);
   filter: brightness(0.9);
 }
 
@@ -386,6 +395,7 @@ code {
 /* The hub is decoration: it must not swallow direction presses. */
 .dpad__hub {
   grid-area: 2 / 2;
+  translate: 0 0 7px;
   align-self: stretch;
   justify-self: stretch;
   background: var(--key);
@@ -427,6 +437,8 @@ code {
 }
 
 .face__btn {
+  --z: 10px;
+  --z-press: 2px;
   position: relative;
   width: 40px;
   height: 40px;
@@ -453,6 +465,7 @@ code {
   left: 50%;
   top: 44px;
   transform: translateX(-50%) rotate(22deg);
+  translate: 0 0 calc(-1 * var(--z));
   font-family: var(--sans);
   font-size: 11px;
   font-weight: 500;
@@ -469,6 +482,8 @@ code {
 }
 
 .pill {
+  --z: 6px;
+  --z-press: 1px;
   position: relative;
   width: 50px;
   height: 13px;
@@ -478,12 +493,7 @@ code {
   box-shadow: 0 2px 2px rgba(0, 0, 0, 0.28);
 }
 
-/* The slant lives on the key itself, so the pressed transform has to carry it
-   or the pill snaps upright when you push it. */
-.pill.is-pressed {
-  transform: rotate(-22deg) translateY(2px);
-  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.45);
-}
+.pill.is-pressed { box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.45); }
 
 .pill::after {
   content: attr(aria-label);
@@ -665,8 +675,6 @@ code {
   line-height: 1.6;
   color: var(--muted);
 }
-
-.action { margin-top: 2.25rem; }
 
 .action__row {
   display: flex;

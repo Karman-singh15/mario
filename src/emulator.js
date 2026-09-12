@@ -54,7 +54,6 @@ export class Emulator {
     this.romName = null;
     this.message = 'NO CARTRIDGE';
     this.frameAccumulator = 0;
-    this.bootTime = 0;
 
     // --- Audio ---
     this.audioCtx = null;
@@ -99,12 +98,10 @@ export class Emulator {
   loadROM(bytes, name = 'cartridge') {
     try {
       this.nes.loadROM(bytes);
-      this.mmc3Timing = applyMMC3Timing(this.nes);
-      if (this.mmc3Timing) console.log('[nes] MMC3: using A12 edge timing');
+      if (applyMMC3Timing(this.nes)) console.log('[nes] MMC3: using A12 edge timing');
       this.romName = name;
       this.state = 'READY';
       this.message = 'PRESS START';
-      this.bootTime = performance.now();
       return true;
     } catch (e) {
       console.error('ROM load failed:', e);
@@ -153,7 +150,7 @@ export class Emulator {
       this.nes.reset();
       // nes.reset() builds a fresh mapper, so the timing patch has to be
       // reapplied or a restart silently drops back to scanline counting.
-      this.mmc3Timing = applyMMC3Timing(this.nes);
+      applyMMC3Timing(this.nes);
       this.state = 'RUNNING';
     }
   }
