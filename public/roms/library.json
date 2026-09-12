@@ -8,5 +8,10 @@
     "title": "Super Mario Bros. 3",
     "file": "Super Mario Bros. 3 (USA) (Rev 1).nes",
     "note": "Platformer"
+  },
+  {
+    "title": "Tetris",
+    "file": "Tetris (USA) (Tengen) (Unl).nes",
+    "note": "Puzzle"
   }
 ]
