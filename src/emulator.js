@@ -1,0 +1,236 @@
+import { NES, Controller } from 'jsnes';
+import { Controls } from './controls.js';
+
+const NES_WIDTH = 256;
+const NES_HEIGHT = 240;
+const FRAME_SIZE = NES_WIDTH * NES_HEIGHT;
+
+// Ring buffer for audio. Must be a power of two so the mask wraps cleanly.
+const SAMPLE_COUNT = 8 * 1024;
+const SAMPLE_MASK = SAMPLE_COUNT - 1;
+const AUDIO_BUFFERING = 512;
+
+// Map our abstract pad to NES controller 1.
+const BUTTON_MAP = {
+  up: Controller.BUTTON_UP,
+  down: Controller.BUTTON_DOWN,
+  left: Controller.BUTTON_LEFT,
+  right: Controller.BUTTON_RIGHT,
+  a: Controller.BUTTON_A,
+  b: Controller.BUTTON_B,
+  start: Controller.BUTTON_START,
+  select: Controller.BUTTON_SELECT
+};
+
+export class Emulator {
+  constructor() {
+    this.canvas = document.createElement('canvas');
+    this.canvas.width = NES_WIDTH;
+    this.canvas.height = NES_HEIGHT;
+    this.ctx = this.canvas.getContext('2d');
+    this.ctx.imageSmoothingEnabled = false;
+
+    this.imageData = this.ctx.createImageData(NES_WIDTH, NES_HEIGHT);
+    // A 32-bit view over the same bytes lets us copy a whole pixel per write.
+    this.frameBuffer = new Uint32Array(this.imageData.data.buffer);
+    this.frameBuffer.fill(0xff000000);
+
+    this.controls = new Controls();
+    this.prevKeys = {};
+
+    this.state = 'NO_ROM'; // NO_ROM | READY | RUNNING | CRASHED
+    this.romName = null;
+    this.message = 'NO CARTRIDGE';
+    this.frameAccumulator = 0;
+    this.bootTime = 0;
+
+    // --- Audio ---
+    this.audioCtx = null;
+    this.audioNode = null;
+    this.audioL = new Float32Array(SAMPLE_COUNT);
+    this.audioR = new Float32Array(SAMPLE_COUNT);
+    this.audioWrite = 0;
+    this.audioRead = 0;
+
+    this.nes = new NES({
+      onFrame: (buffer) => {
+        // jsnes hands back 0x00BBGGRR ints; on little-endian hosts ORing in
+        // full alpha gives us RGBA directly.
+        for (let i = 0; i < FRAME_SIZE; i++) {
+          this.frameBuffer[i] = 0xff000000 | buffer[i];
+        }
+      },
+      onAudioSample: (left, right) => {
+        this.audioL[this.audioWrite] = left;
+        this.audioR[this.audioWrite] = right;
+        this.audioWrite = (this.audioWrite + 1) & SAMPLE_MASK;
+      },
+      onStatusUpdate: (s) => console.log('[nes]', s),
+      sampleRate: 48000
+    });
+  }
+
+  getCanvas() {
+    return this.canvas;
+  }
+
+  // --- ROM handling -------------------------------------------------------
+
+  loadROM(bytes, name = 'cartridge') {
+    try {
+      this.nes.loadROM(bytes);
+      this.romName = name;
+      this.state = 'READY';
+      this.message = 'PRESS START';
+      this.bootTime = performance.now();
+      return true;
+    } catch (e) {
+      console.error('ROM load failed:', e);
+      this.state = 'NO_ROM';
+      this.message = 'BAD ROM';
+      return false;
+    }
+  }
+
+  start() {
+    if (this.state === 'READY' || this.state === 'CRASHED') {
+      if (this.state === 'CRASHED') this.nes.reset();
+      this.state = 'RUNNING';
+      this.initAudio();
+    }
+  }
+
+  reset() {
+    if (this.romName) {
+      this.nes.reset();
+      this.state = 'RUNNING';
+    }
+  }
+
+  // --- Audio --------------------------------------------------------------
+
+  // Must be called from a user gesture or the context stays suspended.
+  initAudio() {
+    if (this.audioCtx) {
+      if (this.audioCtx.state === 'suspended') this.audioCtx.resume();
+      return;
+    }
+
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+
+    this.audioCtx = new Ctx({ sampleRate: 48000 });
+    // ScriptProcessorNode is deprecated but is still the most reliable way to
+    // pull from a sample-at-a-time emulator source across browsers.
+    this.audioNode = this.audioCtx.createScriptProcessor(AUDIO_BUFFERING, 0, 2);
+    this.audioNode.onaudioprocess = (e) => this.fillAudio(e);
+    this.audioNode.connect(this.audioCtx.destination);
+  }
+
+  fillAudio(e) {
+    const left = e.outputBuffer.getChannelData(0);
+    const right = e.outputBuffer.getChannelData(1);
+    const size = left.length;
+
+    let available = (this.audioWrite - this.audioRead) & SAMPLE_MASK;
+    if (available < size) {
+      // Starved: output silence rather than replaying stale samples.
+      left.fill(0);
+      right.fill(0);
+      return;
+    }
+    // If we have drifted far ahead, skip forward so latency stays bounded.
+    if (available > size * 6) {
+      this.audioRead = (this.audioWrite - size * 2) & SAMPLE_MASK;
+    }
+
+    for (let i = 0; i < size; i++) {
+      const idx = (this.audioRead + i) & SAMPLE_MASK;
+      left[i] = this.audioL[idx];
+      right[i] = this.audioR[idx];
+    }
+    this.audioRead = (this.audioRead + size) & SAMPLE_MASK;
+  }
+
+  // --- Input --------------------------------------------------------------
+
+  syncInput() {
+    const keys = this.controls.keys;
+    for (const name in BUTTON_MAP) {
+      const down = !!keys[name];
+      if (down !== this.prevKeys[name]) {
+        if (down) this.nes.buttonDown(1, BUTTON_MAP[name]);
+        else this.nes.buttonUp(1, BUTTON_MAP[name]);
+        this.prevKeys[name] = down;
+      }
+    }
+  }
+
+  // --- Loop ---------------------------------------------------------------
+
+  update(dt) {
+    if (this.state !== 'RUNNING') return;
+
+    this.syncInput();
+
+    // The NES runs at a fixed ~60Hz; pace it independently of display rate,
+    // catching up at most a few frames so a stall never snowballs.
+    this.frameAccumulator += dt;
+    const step = 1 / 60;
+    let frames = 0;
+    while (this.frameAccumulator >= step && frames < 4) {
+      this.frameAccumulator -= step;
+      frames++;
+      try {
+        this.nes.frame();
+      } catch (e) {
+        console.error('Emulation crashed:', e);
+        this.state = 'CRASHED';
+        this.message = 'CRASHED';
+        return;
+      }
+    }
+    if (this.frameAccumulator > step * 8) this.frameAccumulator = 0;
+  }
+
+  draw() {
+    if (this.state === 'RUNNING') {
+      this.ctx.putImageData(this.imageData, 0, 0);
+    } else {
+      this.drawIdleScreen();
+    }
+  }
+
+  // The dot-matrix "no cartridge" screen, in Game Boy greens.
+  drawIdleScreen() {
+    const ctx = this.ctx;
+    const t = performance.now();
+
+    ctx.fillStyle = '#9bbc0f';
+    ctx.fillRect(0, 0, NES_WIDTH, NES_HEIGHT);
+
+    // Subtle scanline texture so the panel reads as a real LCD.
+    ctx.fillStyle = 'rgba(15, 56, 15, 0.06)';
+    for (let y = 0; y < NES_HEIGHT; y += 2) ctx.fillRect(0, y, NES_WIDTH, 1);
+
+    ctx.fillStyle = '#0f380f';
+    ctx.textAlign = 'center';
+
+    ctx.font = '16px "Press Start 2P", monospace';
+    ctx.fillText(this.message, NES_WIDTH / 2, 100);
+
+    ctx.font = '8px "Press Start 2P", monospace';
+    if (this.state === 'NO_ROM') {
+      ctx.fillText('DROP A .NES FILE', NES_WIDTH / 2, 136);
+      ctx.fillText('ONTO THE SCREEN', NES_WIDTH / 2, 152);
+    } else if (this.state === 'READY') {
+      // Blink so it reads as an attract screen.
+      if (Math.floor(t / 500) % 2 === 0) {
+        ctx.fillText('ENTER  OR  CLICK START', NES_WIDTH / 2, 140);
+      }
+      ctx.fillText(this.romName.slice(0, 24).toUpperCase(), NES_WIDTH / 2, 176);
+    } else if (this.state === 'CRASHED') {
+      ctx.fillText('PRESS START TO RESET', NES_WIDTH / 2, 140);
+    }
+  }
+}
