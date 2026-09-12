@@ -52,7 +52,8 @@
           </div>
         </div>
 
-        <div class="picker">
+        <!-- Swapped out for the transport while a cartridge is in the slot. -->
+        <div class="picker" id="picker">
           <div class="picker__option">
             <h2 class="picker__title">Play one of these</h2>
             <ul class="menu" id="shelf-list"></ul>
@@ -72,6 +73,13 @@
             <p class="picker__hint">
               You can also drag one anywhere onto this page.
             </p>
+            <p class="picker__hint">
+              <a class="picker__link" href="https://itch.io/games/tag-nes"
+                 target="_blank" rel="noopener noreferrer">
+                Find free homebrew NES games here
+                <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
+              </a>
+            </p>
           </div>
         </div>
 
@@ -86,7 +94,7 @@
 
           <div class="console__power">
             <span class="console__power-label">Off</span>
-            <button class="switch" id="power-btn" role="switch" aria-checked="false">
+            <button class="switch" id="power-btn" role="switch" aria-checked="true">
               <span class="switch__knob"></span>
               <span class="sr-only">Power</span>
             </button>

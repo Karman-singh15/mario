@@ -1,3 +1,7 @@
+if (import.meta.env.DEV) {
+  import("react-grab");
+}
+
 import './style.css';
 import '@phosphor-icons/web/regular';
 
@@ -88,14 +92,31 @@ const transport = document.querySelector('#transport');
 const nowPlaying = document.querySelector('#now-playing');
 const statusEl = document.querySelector('#status');
 const fileInput = document.querySelector('#rom-input');
+const picker = document.querySelector('#picker');
 
-const setStatus = (t) => { statusEl.textContent = t || ''; };
+// Status lines are momentary: each one replaces the last and then clears
+// itself, so a stale "removed" never sits under a running game.
+const STATUS_LIFETIME = 3000;
+let statusTimer = null;
+
+const setStatus = (t) => {
+  clearTimeout(statusTimer);
+  statusEl.textContent = t || '';
+  if (t) statusTimer = setTimeout(() => setStatus(''), STATUS_LIFETIME);
+};
+
+// The console arrives switched on, so a cartridge plays the moment it goes in.
+// Audio stays suspended until the first real gesture; every path that starts a
+// game calls setPower again, which resumes it.
+setPower(true);
 
 function syncControls() {
   const empty = emulator.state === 'NO_ROM';
 
-  // There is nothing to start, restart or eject until a cartridge is in.
+  // The shelf and the transport trade places: pick a game and the choosing is
+  // over, eject and it is on offer again.
   transport.hidden = empty;
+  picker.hidden = !empty;
   if (empty) return;
 
   nowPlaying.textContent = emulator.romName || 'Cartridge';
@@ -116,6 +137,7 @@ async function acceptROMFile(file) {
     markActive(null);          // a hand-picked file is not one of ours
     setStatus(`${name} inserted`);
     setPower(true);
+    emulator.start();
   } else {
     setStatus('Could not read that cartridge');
   }
@@ -155,6 +177,7 @@ async function insertFromShelf(game, item) {
     // Picking a game switches the console on; the click is a real gesture, so
     // audio is allowed to start here too.
     setPower(true);
+    emulator.start();
   } catch (err) {
     console.error('Shelf load failed:', err);
     setStatus('Could not load that game');
