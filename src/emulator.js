@@ -1,5 +1,6 @@
 import { NES, Controller } from 'jsnes';
 import { Controls } from './controls.js';
+import { applyMMC3Timing } from './mmc3-timing.js';
 
 const NES_WIDTH = 256;
 const NES_HEIGHT = 240;
@@ -39,6 +40,7 @@ export class Emulator {
     this.prevKeys = {};
 
     this.state = 'NO_ROM'; // NO_ROM | READY | RUNNING | CRASHED
+    this.powered = false;  // the physical switch on the shell
     this.romName = null;
     this.message = 'NO CARTRIDGE';
     this.frameAccumulator = 0;
@@ -79,6 +81,8 @@ export class Emulator {
   loadROM(bytes, name = 'cartridge') {
     try {
       this.nes.loadROM(bytes);
+      this.mmc3Timing = applyMMC3Timing(this.nes);
+      if (this.mmc3Timing) console.log('[nes] MMC3: using A12 edge timing');
       this.romName = name;
       this.state = 'READY';
       this.message = 'PRESS START';
@@ -92,7 +96,33 @@ export class Emulator {
     }
   }
 
+  // --- Power -------------------------------------------------------------
+
+  setPower(on) {
+    if (on === this.powered) return;
+    this.powered = on;
+
+    if (on) {
+      this.initAudio();
+      if (this.state === 'READY') this.start();
+      return;
+    }
+
+    // Cutting power stops emulation and silences the APU, but the cartridge
+    // stays in the slot, so flicking the switch back on resumes from a boot.
+    if (this.state === 'RUNNING') this.state = 'READY';
+    this.releaseAll();
+    this.audioRead = 0;
+    this.audioWrite = 0;
+    if (this.audioCtx && this.audioCtx.state === 'running') this.audioCtx.suspend();
+  }
+
+  releaseAll() {
+    for (const name in this.controls.keys) this.controls.keys[name] = false;
+  }
+
   start() {
+    if (!this.powered) return;
     if (this.state === 'READY' || this.state === 'CRASHED') {
       if (this.state === 'CRASHED') this.nes.reset();
       this.state = 'RUNNING';
@@ -103,8 +133,33 @@ export class Emulator {
   reset() {
     if (this.romName) {
       this.nes.reset();
+      // nes.reset() builds a fresh mapper, so the timing patch has to be
+      // reapplied or a restart silently drops back to scanline counting.
+      this.mmc3Timing = applyMMC3Timing(this.nes);
       this.state = 'RUNNING';
     }
+  }
+
+  // Pull the cartridge: stop emulating, silence the APU, and drop the screen
+  // back to the attract state.
+  eject() {
+    this.state = 'NO_ROM';
+    this.romName = null;
+    this.message = 'NO CARTRIDGE';
+    this.frameAccumulator = 0;
+
+    // Drop queued audio, or the last tone hangs until the buffer drains.
+    this.audioRead = 0;
+    this.audioWrite = 0;
+    this.audioL.fill(0);
+    this.audioR.fill(0);
+    if (this.audioCtx && this.audioCtx.state === 'running') this.audioCtx.suspend();
+
+    // Let go of anything the pad was holding.
+    for (const name in this.controls.keys) this.controls.keys[name] = false;
+    this.prevKeys = {};
+
+    this.frameBuffer.fill(0xff000000);
   }
 
   // --- Audio --------------------------------------------------------------
@@ -169,7 +224,7 @@ export class Emulator {
   // --- Loop ---------------------------------------------------------------
 
   update(dt) {
-    if (this.state !== 'RUNNING') return;
+    if (!this.powered || this.state !== 'RUNNING') return;
 
     this.syncInput();
 
@@ -194,11 +249,24 @@ export class Emulator {
   }
 
   draw() {
+    if (!this.powered) {
+      this.drawDarkScreen();
+      return;
+    }
     if (this.state === 'RUNNING') {
       this.ctx.putImageData(this.imageData, 0, 0);
     } else {
       this.drawIdleScreen();
     }
+  }
+
+  // A dead LCD: not black, just the faint sheen of an unlit panel.
+  drawDarkScreen() {
+    const ctx = this.ctx;
+    ctx.fillStyle = '#2f3330';
+    ctx.fillRect(0, 0, NES_WIDTH, NES_HEIGHT);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.10)';
+    for (let y = 0; y < NES_HEIGHT; y += 2) ctx.fillRect(0, y, NES_WIDTH, 1);
   }
 
   // The dot-matrix "no cartridge" screen, in Game Boy greens.

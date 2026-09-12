@@ -26,11 +26,6 @@
     </button>
   </header>
 
-  <!-- The console itself. Fixed behind the layout on desktop, in-flow on mobile. -->
-  <div id="stage-canvas">
-    <canvas id="three-canvas"></canvas>
-  </div>
-
   <main class="stage">
       <section class="intro reveal" style="--d: 0ms">
         <h1 class="display">
@@ -38,24 +33,92 @@
           <em>cartridge.</em>
         </h1>
         <p class="lede">
-          A handheld on your screen that runs whatever <code>.nes</code> file you
-          drop on it. Nothing leaves your browser.
+          A handheld on your screen that plays NES games. Nothing you load ever
+          leaves your browser.
         </p>
 
-        <div class="action">
-          <button class="btn" id="play-btn">Insert cartridge</button>
-          <p class="status" id="status" role="status" aria-live="polite"></p>
-          <input type="file" id="rom-input" accept=".nes" hidden />
+        <!-- Appears only once a cartridge is in the slot. -->
+        <div class="transport" id="transport" hidden>
+          <p class="transport__now">
+            In the slot
+            <strong id="now-playing"></strong>
+          </p>
+          <div class="action__row">
+            <button class="btn" id="play-btn">Press start</button>
+            <button class="btn-quiet" id="eject-btn">
+              <i class="ph ph-eject" aria-hidden="true"></i>
+              <span>Eject</span>
+            </button>
+          </div>
         </div>
 
-        <p class="byline">
-          Built by Karman Singh
-          <span>Three.js, a canvas texture, and a 6502</span>
-        </p>
+        <div class="picker">
+          <div class="picker__option">
+            <h2 class="picker__title">Play one of these</h2>
+            <ul class="menu" id="shelf-list"></ul>
+            <p class="picker__empty" id="shelf-empty">
+              No games are stocked on this site yet.
+            </p>
+          </div>
+
+          <p class="picker__or">or</p>
+
+          <div class="picker__option">
+            <h2 class="picker__title">Insert your own cartridge</h2>
+            <button class="btn-quiet btn-quiet--accent" id="file-btn">
+              <i class="ph ph-folder-open" aria-hidden="true"></i>
+              <span>Choose a .nes file</span>
+            </button>
+            <p class="picker__hint">
+              You can also drag one anywhere onto this page.
+            </p>
+          </div>
+        </div>
+
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+        <input type="file" id="rom-input" accept=".nes" hidden />
+
       </section>
 
-      <!-- Reserves the middle column so the console never sits under text. -->
-      <div class="stage__void" aria-hidden="true"></div>
+      <div class="console">
+        <div class="console__power">
+          <span class="console__power-label">Off</span>
+          <button class="switch" id="power-btn" role="switch" aria-checked="false">
+            <span class="switch__knob"></span>
+            <span class="sr-only">Power</span>
+          </button>
+          <span class="console__power-label">On</span>
+        </div>
+
+        <div class="screen">
+          <span class="screen__led" id="power-led" aria-hidden="true"></span>
+          <div class="screen__well" id="screen-well"></div>
+        </div>
+
+        <p class="console__mark">handheld<span>.</span></p>
+
+        <div class="console__controls">
+          <div class="dpad">
+            <button class="dpad__arm dpad__arm--up" data-btn="up" aria-label="Up"></button>
+            <button class="dpad__arm dpad__arm--left" data-btn="left" aria-label="Left"></button>
+            <span class="dpad__hub" aria-hidden="true"></span>
+            <button class="dpad__arm dpad__arm--right" data-btn="right" aria-label="Right"></button>
+            <button class="dpad__arm dpad__arm--down" data-btn="down" aria-label="Down"></button>
+          </div>
+
+          <div class="face">
+            <button class="face__btn" data-btn="b" aria-label="B">B</button>
+            <button class="face__btn" data-btn="a" aria-label="A">A</button>
+          </div>
+        </div>
+
+        <div class="console__menu">
+          <button class="pill" data-btn="select" aria-label="Select">Select</button>
+          <button class="pill" data-btn="start" aria-label="Start">Start</button>
+        </div>
+
+        <div class="console__speaker" aria-hidden="true"></div>
+      </div>
 
       <aside class="legend reveal" style="--d: 120ms">
         <h2 class="legend__title">How to play</h2>
@@ -86,6 +149,11 @@
         <p class="legend__aside">
           The buttons on the console are live. Click them if you would rather
           use a mouse.
+        </p>
+
+        <p class="byline">
+          Built by Karman Singh
+          <span>CSS, a canvas, and a 6502</span>
         </p>
       </aside>
   </main>
