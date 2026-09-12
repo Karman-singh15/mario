@@ -62,30 +62,100 @@ code {
 }
 
 /* --- The console ----------------------------------------------------------
-   Hardware colours are deliberately fixed in both themes: this is a physical
-   object sitting on the page, not part of the interface chrome.
+   An off-white moulded shell, tilted slightly toward the reader. Hardware
+   colours are fixed in both page themes: it is a physical object on the desk,
+   not interface chrome.
    ------------------------------------------------------------------------ */
 
+/* The stage holds the shell and its cast shadow as siblings, so the shell can
+   rise away from the shadow instead of dragging it along. */
+.console-stage {
+  position: relative;
+  justify-self: center;
+  display: grid;
+  place-items: center;
+}
+
+/* The pool of shadow the console floats over. */
+.console-stage__shadow {
+  position: absolute;
+  z-index: 0;
+  left: 12%;
+  right: 8%;
+  bottom: -30px;
+  height: 38px;
+  border-radius: 999px;
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    rgba(38, 34, 30, 0.42),
+    rgba(38, 34, 30, 0.18) 45%,
+    rgba(38, 34, 30, 0) 72%
+  );
+  filter: blur(10px);
+}
+
 .console {
-  --shell: #46474C;
-  --shell-hi: #54555B;
-  --shell-lo: #333438;
-  --key: #2E2F34;
-  --key-hi: #3B3C42;
-  --bezel: #212328;
+  --shell: #EBE8E2;
+  --shell-hi: #FAF9F6;
+  --shell-lo: #CFCBC3;
+  --groove: #BCB8B0;
+  --bezel: #7A7E80;
+  --bezel-lo: #63676A;
+  --key: #46484A;
+  --key-hi: #55585A;
+  --btn: #A32B57;
+  --btn-hi: #C2426F;
+  --ink: #6A6862;
 
   position: relative;
   z-index: 1;
   justify-self: center;
   pointer-events: auto;
-  width: 324px;
-  padding: 16px 20px 22px;
-  border-radius: 16px 16px 44px 16px;
-  background: linear-gradient(160deg, var(--shell-hi), var(--shell) 42%, var(--shell-lo));
+  width: 348px;
+  padding: 14px 16px 18px;
+  border-radius: 14px 14px 62px 14px;
+  background:
+    linear-gradient(148deg, var(--shell-hi) 0%, var(--shell) 46%, var(--shell-lo) 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.13),
-    inset 0 -2px 3px rgba(0, 0, 0, 0.3),
-    0 26px 50px -22px rgba(0, 0, 0, 0.65);
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -3px 5px rgba(0, 0, 0, 0.10),
+    inset 3px 0 5px rgba(255, 255, 255, 0.55),
+    0 2px 4px rgba(35, 32, 28, 0.14),
+    0 10px 18px -8px rgba(35, 32, 28, 0.28),
+    0 34px 46px -22px rgba(35, 32, 28, 0.42),
+    0 60px 80px -40px rgba(35, 32, 28, 0.5);
+  transform: perspective(1600px) rotateY(-8deg) rotate(-4deg);
+  transform-origin: 55% 50%;
+  /* Its own compositing layer, so drifting it does not re-rasterise the
+     screen every frame and set the pixels shimmering. */
+  will-change: translate;
+}
+
+/* Moulding seam just inside the shell edge. */
+.console::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 11px 11px 56px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.045);
+  pointer-events: none;
+}
+
+/* Ribbed vent on the left edge. */
+.console__vents {
+  position: absolute;
+  left: -3px;
+  top: 118px;
+  width: 6px;
+  height: 54px;
+  border-radius: 3px;
+  background: repeating-linear-gradient(
+    180deg,
+    var(--groove) 0 2px,
+    rgba(255, 255, 255, 0.65) 2px 5px
+  );
+  box-shadow: inset 0 0 2px rgba(0, 0, 0, 0.25);
 }
 
 .sr-only {
@@ -102,97 +172,149 @@ code {
 .console__power {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: 7px;
+  margin: 0 0 12px 10px;
 }
 
 .console__power-label {
   font-family: var(--mono);
-  font-size: 8px;
-  letter-spacing: 0.16em;
+  font-size: 7px;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.42);
+  color: var(--ink);
 }
 
+/* A recessed rail with a ridged knob that slides along it. */
 .switch {
-  width: 46px;
-  height: 18px;
+  position: relative;
+  width: 44px;
+  height: 15px;
   padding: 2px;
   border: 0;
-  border-radius: 999px;
-  background: var(--shell-lo);
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55);
+  border-radius: 3px;
+  background: linear-gradient(180deg, var(--shell-lo), #E2DFD8);
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.28);
   cursor: pointer;
 }
 
 .switch__knob {
   display: block;
-  width: 20px;
-  height: 14px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #6E7076, #4A4B51);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  width: 19px;
+  height: 11px;
+  border-radius: 2px;
+  /* Fine ridges across the knob, over a moulded highlight. */
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #F6F4EF, #BDB9B1);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.32);
   transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.switch[aria-checked="true"] .switch__knob { transform: translateX(22px); }
+.switch[aria-checked="true"] .switch__knob { transform: translateX(21px); }
 .switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 /* --- Screen --------------------------------------------------------------- */
 
 .screen {
   position: relative;
-  padding: 20px 14px 16px;
-  border-radius: 10px 10px 28px 10px;
-  background: var(--bezel);
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.7);
+  padding: 12px 14px 16px;
+  border-radius: 8px 8px 34px 8px;
+  background: linear-gradient(165deg, var(--bezel), var(--bezel-lo));
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.45),
+    0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+/* The thin trim line across the top of the bezel. */
+.screen__rule {
+  display: block;
+  height: 2px;
+  margin: 0 2px 10px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #8E3A5E 0 42%, #3C4A78 42% 100%);
+  opacity: 0.85;
+}
+
+.screen__inner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.screen__battery {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding-top: 14px;
+  width: 26px;
 }
 
 .screen__led {
-  position: absolute;
-  top: 8px;
-  left: 12px;
   width: 7px;
   height: 7px;
   border-radius: 999px;
-  background: #4A2030;
+  background: #5B3038;
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.5);
   transition: background 220ms ease, box-shadow 220ms ease;
 }
 
 .screen__led.is-on {
-  background: #FF5C7A;
-  box-shadow: 0 0 7px 1px rgba(255, 92, 122, 0.85);
+  background: #FF4D5E;
+  box-shadow: 0 0 8px 1.5px rgba(255, 77, 94, 0.8);
 }
 
-/* Exactly 256x240 CSS pixels: the emulator's native frame at 1:1, so no
-   resampling can shred the sprites the way the 3D panel did. */
+.screen__battery-label {
+  font-family: var(--mono);
+  font-size: 5.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+/* 256x240 CSS pixels: the emulator's native frame, unscaled. */
 .screen__well {
   width: 256px;
   height: 240px;
   overflow: hidden;
-  border-radius: 3px;
+  border-radius: 2px;
   background: #2F3330;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4);
 }
 
+/* The frame arrives at 2x and is shown at 1x. Smooth filtering beats nearest
+   here: the shell is rotated, so nearest would stair-step the pixel grid. */
 .screen__well canvas {
   display: block;
   width: 100%;
   height: 100%;
-  image-rendering: pixelated;
+  image-rendering: auto;
 }
+
+/* --- Wordmark ------------------------------------------------------------- */
 
 .console__mark {
-  margin: 12px 0 16px;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin: 14px 0 16px 10px;
   font-family: var(--sans);
-  font-size: 14px;
+  font-size: 19px;
   font-weight: 500;
-  letter-spacing: -0.01em;
-  text-align: center;
-  color: rgba(255, 255, 255, 0.6);
+  letter-spacing: -0.025em;
+  color: #3E4A72;
 }
 
-.console__mark span { color: var(--accent); }
+.console__mark-dot { color: var(--btn); }
+
+.console__mark-sub {
+  font-family: var(--mono);
+  font-size: 7px;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
 
 /* --- Controls ------------------------------------------------------------- */
 
@@ -200,24 +322,22 @@ code {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 14px;
+  padding: 0 6px;
 }
 
-/* Every physical key shares one press behaviour: it sinks into the shell. */
+/* Every physical key sinks into the shell when pressed. */
 .key {
   border: 0;
   cursor: pointer;
-  background: linear-gradient(180deg, var(--key-hi), var(--key));
-  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45), 0 3px 5px rgba(0, 0, 0, 0.3);
   transition: transform 60ms ease, box-shadow 60ms ease, filter 120ms ease;
 }
 
-.key:hover { filter: brightness(1.12); }
+.key:hover { filter: brightness(1.06); }
 
 .key.is-pressed {
   transform: translateY(2px);
-  box-shadow: 0 0 0 rgba(0, 0, 0, 0.45), inset 0 2px 4px rgba(0, 0, 0, 0.5);
-  filter: brightness(0.92);
+  filter: brightness(0.9);
 }
 
 .key:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
@@ -227,11 +347,11 @@ code {
 .dpad {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(3, 26px);
-  grid-template-rows: repeat(3, 26px);
+  grid-template-columns: repeat(3, 25px);
+  grid-template-rows: repeat(3, 25px);
 }
 
-/* The pale circular recess the cross sits in. */
+/* The pale dish the cross sits in. */
 .dpad::before {
   content: "";
   position: absolute;
@@ -241,8 +361,10 @@ code {
   height: 104px;
   transform: translate(-50%, -50%);
   border-radius: 999px;
-  background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04));
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.28);
+  background: radial-gradient(circle at 36% 30%, #FFFFFF, #E4E1DA 70%, #D5D1C9);
+  box-shadow:
+    inset 0 2px 3px rgba(0, 0, 0, 0.14),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.9);
 }
 
 .dpad__arm {
@@ -250,14 +372,18 @@ code {
   display: grid;
   place-items: center;
   padding: 0;
+  background: linear-gradient(170deg, var(--key-hi), var(--key));
+  box-shadow: 0 2px 2px rgba(0, 0, 0, 0.3);
 }
 
-.dpad__arm--up    { grid-area: 1 / 2; border-radius: 6px 6px 0 0; }
-.dpad__arm--left  { grid-area: 2 / 1; border-radius: 6px 0 0 6px; }
-.dpad__arm--right { grid-area: 2 / 3; border-radius: 0 6px 6px 0; }
-.dpad__arm--down  { grid-area: 3 / 2; border-radius: 0 0 6px 6px; }
+.dpad__arm--up    { grid-area: 1 / 2; border-radius: 5px 5px 0 0; }
+.dpad__arm--left  { grid-area: 2 / 1; border-radius: 5px 0 0 5px; }
+.dpad__arm--right { grid-area: 2 / 3; border-radius: 0 5px 5px 0; }
+.dpad__arm--down  { grid-area: 3 / 2; border-radius: 0 0 5px 5px; }
 
-/* The hub is decoration, not a target: it must not eat direction presses. */
+.dpad__arm.is-pressed { box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.5); }
+
+/* The hub is decoration: it must not swallow direction presses. */
 .dpad__hub {
   grid-area: 2 / 2;
   align-self: stretch;
@@ -271,96 +397,140 @@ code {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 17px;
-  height: 17px;
+  width: 15px;
+  height: 15px;
   transform: translate(-50%, -50%);
   border-radius: 999px;
-  background: linear-gradient(180deg, #35363C, #2A2B30);
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.08);
+  background: radial-gradient(circle at 40% 35%, #5C5F61, #3C3E40);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.14);
 }
 
-/* Arrow indicators, drawn as triangles. */
+/* Arrow indicators. */
 .dpad__arm::after {
   content: "";
-  border: 5px solid transparent;
-  opacity: 0.5;
+  border: 4px solid transparent;
+  opacity: 0.45;
 }
 
-.dpad__arm--up::after    { border-bottom-color: #A9AAB0; margin-bottom: 6px; }
-.dpad__arm--down::after  { border-top-color: #A9AAB0; margin-top: 6px; }
-.dpad__arm--left::after  { border-right-color: #A9AAB0; margin-right: 6px; }
-.dpad__arm--right::after { border-left-color: #A9AAB0; margin-left: 6px; }
+.dpad__arm--up::after    { border-bottom-color: #D8D9DA; margin-bottom: 5px; }
+.dpad__arm--down::after  { border-top-color: #D8D9DA; margin-top: 5px; }
+.dpad__arm--left::after  { border-right-color: #D8D9DA; margin-right: 5px; }
+.dpad__arm--right::after { border-left-color: #D8D9DA; margin-left: 5px; }
 
 /* --- A / B ---------------------------------------------------------------- */
 
 .face {
   display: flex;
   align-items: center;
-  gap: 12px;
-  transform: rotate(-20deg);
+  gap: 13px;
+  transform: rotate(-22deg);
 }
 
 .face__btn {
-  width: 42px;
-  height: 42px;
+  position: relative;
+  width: 40px;
+  height: 40px;
   border-radius: 999px;
-  background: linear-gradient(180deg, #C24668, var(--accent-btn, #9E2B4C));
-  color: rgba(255, 255, 255, 0.75);
-  font-family: var(--mono);
-  font-size: 11px;
-  font-weight: 500;
+  background: radial-gradient(circle at 38% 30%, var(--btn-hi), var(--btn) 62%, #821E42);
+  box-shadow:
+    0 3px 3px rgba(0, 0, 0, 0.3),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.28),
+    inset 0 2px 2px rgba(255, 255, 255, 0.25);
 }
 
-.face__btn:first-child { margin-top: 20px; }
+.face__btn.is-pressed {
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.3),
+    inset 0 2px 4px rgba(0, 0, 0, 0.45);
+}
+
+.face__btn:first-child { margin-top: 22px; }
+
+/* Letters printed on the shell beside each key, not on the key itself. */
+.face__btn::after {
+  content: attr(aria-label);
+  position: absolute;
+  left: 50%;
+  top: 44px;
+  transform: translateX(-50%) rotate(22deg);
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 500;
+  color: #3E4A72;
+}
 
 /* --- Start / Select ------------------------------------------------------- */
 
 .console__menu {
   display: flex;
   justify-content: center;
-  gap: 18px;
-  margin-top: 20px;
+  gap: 22px;
+  margin: 30px 0 0 34px;
 }
 
 .pill {
-  width: 54px;
-  height: 15px;
-  border-radius: 999px;
-  transform: rotate(-20deg);
-  font-family: var(--mono);
-  font-size: 0;
   position: relative;
+  width: 50px;
+  height: 13px;
+  border-radius: 999px;
+  transform: rotate(-22deg);
+  background: linear-gradient(180deg, #5E6062, var(--key));
+  box-shadow: 0 2px 2px rgba(0, 0, 0, 0.28);
 }
 
-/* The label sits under the key, the way it is printed on the shell. */
 /* The slant lives on the key itself, so the pressed transform has to carry it
    or the pill snaps upright when you push it. */
-.pill.is-pressed { transform: rotate(-20deg) translateY(2px); }
+.pill.is-pressed {
+  transform: rotate(-22deg) translateY(2px);
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.45);
+}
 
 .pill::after {
   content: attr(aria-label);
   position: absolute;
   left: 50%;
-  top: 18px;
-  transform: translateX(-50%);
-  font-size: 8px;
-  letter-spacing: 0.14em;
+  top: 17px;
+  transform: translateX(-50%) rotate(22deg);
+  font-family: var(--sans);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.4);
+  color: #3E4A72;
+  white-space: nowrap;
 }
 
-/* --- Speaker -------------------------------------------------------------- */
+/* --- Foot ----------------------------------------------------------------- */
 
+.console__foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-top: 22px;
+  padding-left: 6px;
+}
+
+.console__model {
+  font-family: var(--mono);
+  font-size: 6.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink);
+  opacity: 0.7;
+}
+
+/* Angled speaker slots. */
 .console__speaker {
-  width: 74px;
-  height: 44px;
-  margin: 26px 0 0 auto;
-  border-radius: 4px;
+  width: 78px;
+  height: 46px;
+  margin-right: 4px;
+  border-radius: 3px;
   background: repeating-linear-gradient(
-    114deg,
-    rgba(0, 0, 0, 0.34) 0 3px,
-    transparent 3px 9px
+    108deg,
+    var(--groove) 0 3px,
+    transparent 3px 10px
   );
+  opacity: 0.75;
 }
 
 /* --- Containers ----------------------------------------------------------- */
@@ -847,6 +1017,11 @@ body.dragging::after {
 /* --- Motion --------------------------------------------------------------- */
 
 @media (prefers-reduced-motion: no-preference) {
+  /* `translate` is its own property, so the drift composes with the tilt in
+     `transform` rather than overwriting it. */
+  .console { animation: console-float 7s ease-in-out infinite; }
+  .console-stage__shadow { animation: console-shadow 7s ease-in-out infinite; }
+
   .reveal {
     opacity: 0;
     transform: translateY(14px);
@@ -856,6 +1031,17 @@ body.dragging::after {
 
 @keyframes rise {
   to { opacity: 1; transform: none; }
+}
+
+@keyframes console-float {
+  0%, 100% { translate: 0 0; }
+  50%      { translate: 0 -11px; }
+}
+
+/* Counter-phase: as the shell lifts, its shadow spreads and fades. */
+@keyframes console-shadow {
+  0%, 100% { opacity: 0.9; scale: 1; }
+  50%      { opacity: 0.55; scale: 1.06 0.9; }
 }
 
 /* --- Narrow screens ------------------------------------------------------- */
@@ -869,7 +1055,7 @@ body.dragging::after {
     padding-bottom: 4rem;
   }
 
-  .console { order: -1; justify-self: center; }
+  .console-stage { order: -1; justify-self: center; }
 
   .legend { justify-self: stretch; width: 100%; }
 

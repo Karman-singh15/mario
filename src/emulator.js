@@ -5,6 +5,7 @@ import { applyMMC3Timing } from './mmc3-timing.js';
 const NES_WIDTH = 256;
 const NES_HEIGHT = 240;
 const FRAME_SIZE = NES_WIDTH * NES_HEIGHT;
+const SCALE = 2;
 
 // Ring buffer for audio. Must be a power of two so the mask wraps cleanly.
 const SAMPLE_COUNT = 8 * 1024;
@@ -30,6 +31,15 @@ export class Emulator {
     this.canvas.height = NES_HEIGHT;
     this.ctx = this.canvas.getContext('2d');
     this.ctx.imageSmoothingEnabled = false;
+
+    // The shell is tilted, so the screen is never axis-aligned to the device
+    // grid. Presenting the frame at 2x gives the rotation twice the samples to
+    // filter from; an exact 2x nearest upscale loses nothing on the way there.
+    this.output = document.createElement('canvas');
+    this.output.width = NES_WIDTH * SCALE;
+    this.output.height = NES_HEIGHT * SCALE;
+    this.outputCtx = this.output.getContext('2d');
+    this.outputCtx.imageSmoothingEnabled = false;
 
     this.imageData = this.ctx.createImageData(NES_WIDTH, NES_HEIGHT);
     // A 32-bit view over the same bytes lets us copy a whole pixel per write.
@@ -73,7 +83,15 @@ export class Emulator {
   }
 
   getCanvas() {
-    return this.canvas;
+    return this.output;
+  }
+
+  // Everything draws into the native 256x240 buffer; this is the only place
+  // it is enlarged for display.
+  present() {
+    this.outputCtx.drawImage(
+      this.canvas, 0, 0, this.output.width, this.output.height
+    );
   }
 
   // --- ROM handling -------------------------------------------------------
@@ -251,13 +269,12 @@ export class Emulator {
   draw() {
     if (!this.powered) {
       this.drawDarkScreen();
-      return;
-    }
-    if (this.state === 'RUNNING') {
+    } else if (this.state === 'RUNNING') {
       this.ctx.putImageData(this.imageData, 0, 0);
     } else {
       this.drawIdleScreen();
     }
+    this.present();
   }
 
   // A dead LCD: not black, just the faint sheen of an unlit panel.

@@ -80,44 +80,61 @@
 
       </section>
 
-      <div class="console">
-        <div class="console__power">
-          <span class="console__power-label">Off</span>
-          <button class="switch" id="power-btn" role="switch" aria-checked="false">
-            <span class="switch__knob"></span>
-            <span class="sr-only">Power</span>
-          </button>
-          <span class="console__power-label">On</span>
-        </div>
+      <div class="console-stage">
+        <div class="console">
+          <span class="console__vents" aria-hidden="true"></span>
 
-        <div class="screen">
-          <span class="screen__led" id="power-led" aria-hidden="true"></span>
-          <div class="screen__well" id="screen-well"></div>
-        </div>
-
-        <p class="console__mark">handheld<span>.</span></p>
-
-        <div class="console__controls">
-          <div class="dpad">
-            <button class="dpad__arm dpad__arm--up" data-btn="up" aria-label="Up"></button>
-            <button class="dpad__arm dpad__arm--left" data-btn="left" aria-label="Left"></button>
-            <span class="dpad__hub" aria-hidden="true"></span>
-            <button class="dpad__arm dpad__arm--right" data-btn="right" aria-label="Right"></button>
-            <button class="dpad__arm dpad__arm--down" data-btn="down" aria-label="Down"></button>
+          <div class="console__power">
+            <span class="console__power-label">Off</span>
+            <button class="switch" id="power-btn" role="switch" aria-checked="false">
+              <span class="switch__knob"></span>
+              <span class="sr-only">Power</span>
+            </button>
+            <span class="console__power-label">On</span>
           </div>
 
-          <div class="face">
-            <button class="face__btn" data-btn="b" aria-label="B">B</button>
-            <button class="face__btn" data-btn="a" aria-label="A">A</button>
+          <div class="screen">
+            <span class="screen__rule" aria-hidden="true"></span>
+            <div class="screen__inner">
+              <div class="screen__battery">
+                <span class="screen__led" id="power-led" aria-hidden="true"></span>
+                <span class="screen__battery-label">Battery</span>
+              </div>
+              <div class="screen__well" id="screen-well"></div>
+            </div>
+          </div>
+
+          <p class="console__mark">
+            handheld<span class="console__mark-dot">.</span>
+            <span class="console__mark-sub">Personal Player</span>
+          </p>
+
+          <div class="console__controls">
+            <div class="dpad">
+              <button class="dpad__arm dpad__arm--up" data-btn="up" aria-label="Up"></button>
+              <button class="dpad__arm dpad__arm--left" data-btn="left" aria-label="Left"></button>
+              <span class="dpad__hub" aria-hidden="true"></span>
+              <button class="dpad__arm dpad__arm--right" data-btn="right" aria-label="Right"></button>
+              <button class="dpad__arm dpad__arm--down" data-btn="down" aria-label="Down"></button>
+            </div>
+
+            <div class="face">
+              <button class="face__btn" data-btn="b" aria-label="B"></button>
+              <button class="face__btn" data-btn="a" aria-label="A"></button>
+            </div>
+          </div>
+
+          <div class="console__menu">
+            <button class="pill" data-btn="select" aria-label="Select"></button>
+            <button class="pill" data-btn="start" aria-label="Start"></button>
+          </div>
+
+          <div class="console__foot">
+            <span class="console__model">No. 001</span>
+            <span class="console__speaker" aria-hidden="true"></span>
           </div>
         </div>
-
-        <div class="console__menu">
-          <button class="pill" data-btn="select" aria-label="Select">Select</button>
-          <button class="pill" data-btn="start" aria-label="Start">Start</button>
-        </div>
-
-        <div class="console__speaker" aria-hidden="true"></div>
+        <span class="console-stage__shadow" aria-hidden="true"></span>
       </div>
 
       <aside class="legend reveal" style="--d: 120ms">
