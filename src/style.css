@@ -898,6 +898,30 @@ code {
   color: var(--ink);
 }
 
+/* --- Account --------------------------------------------------------------
+   One seat in the topbar, holding either the invitation or Clerk's own menu.
+   ------------------------------------------------------------------------ */
+
+.account {
+  display: flex;
+  align-items: center;
+  /* Clerk's avatar and the sign-in pill are different heights; holding a
+     floor keeps the topbar from resizing at the moment of signing in. */
+  min-height: 2rem;
+}
+
+/* Clerk draws its own avatar in here; all this has to do is hold the space
+   and keep it from being squeezed by the row. */
+.account__user {
+  display: flex;
+  align-items: center;
+}
+
+.ghost:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .byline {
   margin: 2.25rem 0 0;
   padding-top: 1.25rem;
