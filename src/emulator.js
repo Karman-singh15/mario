@@ -1,6 +1,7 @@
 import { NES, Controller } from 'jsnes';
 import { Controls } from './controls.js';
 import { applyMMC3Timing } from './mmc3-timing.js';
+import { romFingerprint } from './save-state.js';
 
 const NES_WIDTH = 256;
 const NES_HEIGHT = 240;
@@ -52,8 +53,10 @@ export class Emulator {
     this.state = 'NO_ROM'; // NO_ROM | READY | RUNNING | CRASHED
     this.powered = false;  // the physical switch on the shell
     this.romName = null;
-    // Kept so the cartridge can be re-seated on a reset.
+    // Kept so the cartridge can be re-seated on a reset, and so snapshots can
+    // be filed under the cartridge itself rather than its filename.
     this.romBytes = null;
+    this.romId = null;
     this.message = 'NO CARTRIDGE';
     this.frameAccumulator = 0;
 
@@ -102,6 +105,7 @@ export class Emulator {
       this.nes.loadROM(bytes);
       if (applyMMC3Timing(this.nes)) console.log('[nes] MMC3: using A12 edge timing');
       this.romBytes = bytes;
+      this.romId = romFingerprint(bytes);
       this.romName = name;
       this.state = 'READY';
       this.message = 'PRESS START';
@@ -109,6 +113,7 @@ export class Emulator {
     } catch (e) {
       console.error('ROM load failed:', e);
       this.romBytes = null;
+      this.romId = null;
       this.state = 'NO_ROM';
       this.message = 'BAD ROM';
       return false;
@@ -170,6 +175,7 @@ export class Emulator {
     this.state = 'NO_ROM';
     this.romName = null;
     this.romBytes = null;
+    this.romId = null;
     this.message = 'NO CARTRIDGE';
     this.frameAccumulator = 0;
 
@@ -182,6 +188,72 @@ export class Emulator {
     this.prevKeys = {};
 
     this.frameBuffer.fill(0xff000000);
+  }
+
+  // --- Snapshots ----------------------------------------------------------
+  //
+  // jsnes can serialise the whole machine, and restoring one is bit-exact: the
+  // same inputs from a restored snapshot produce the same frames as the run it
+  // was taken from. That is what makes this a save rather than an approximation.
+
+  // Only a booted machine is worth freezing; a cartridge still sitting on
+  // PRESS START has no progress in it yet.
+  canSnapshot() {
+    return this.state === 'RUNNING';
+  }
+
+  saveState() {
+    if (!this.canSnapshot()) return null;
+    return { state: this.nes.toJSON(), thumb: this.thumbnail() };
+  }
+
+  loadState(state) {
+    if (!this.romBytes || !state) return false;
+
+    try {
+      this.nes.fromJSON(state);
+    } catch (e) {
+      // fromJSON resets the machine before it restores, so a snapshot that
+      // fails halfway leaves nothing runnable behind. Re-seat the cartridge
+      // rather than hand back a dead console.
+      console.error('Could not restore save state:', e);
+      this.reset();
+      return false;
+    }
+
+    // fromJSON goes through nes.reset(), which builds a fresh mapper.
+    applyMMC3Timing(this.nes);
+    this.flushAudio();
+
+    // The pad inside the snapshot is whatever was held when it was taken;
+    // clearing both sides means the next syncInput lifts every button, so a
+    // key held during the load does not stay stuck down after it.
+    this.releaseAll();
+    this.prevKeys = {};
+    this.frameAccumulator = 0;
+    this.state = 'RUNNING';
+    return true;
+  }
+
+  // A half-size still of the screen, small enough to sit beside a slot.
+  thumbnail() {
+    if (!this.thumbCanvas) {
+      this.thumbCanvas = document.createElement('canvas');
+      this.thumbCanvas.width = NES_WIDTH / 2;
+      this.thumbCanvas.height = NES_HEIGHT / 2;
+      this.thumbCtx = this.thumbCanvas.getContext('2d');
+    }
+    // Straight from the live frame buffer, not the canvas, so the still is the
+    // frame being saved even if the snapshot beats the next draw.
+    this.ctx.putImageData(this.imageData, 0, 0);
+    this.thumbCtx.drawImage(
+      this.canvas, 0, 0, this.thumbCanvas.width, this.thumbCanvas.height
+    );
+    try {
+      return this.thumbCanvas.toDataURL('image/webp', 0.6);
+    } catch (e) {
+      return null;
+    }
   }
 
   // --- Audio --------------------------------------------------------------
