@@ -52,6 +52,8 @@ export class Emulator {
     this.state = 'NO_ROM'; // NO_ROM | READY | RUNNING | CRASHED
     this.powered = false;  // the physical switch on the shell
     this.romName = null;
+    // Kept so the cartridge can be re-seated on a reset.
+    this.romBytes = null;
     this.message = 'NO CARTRIDGE';
     this.frameAccumulator = 0;
 
@@ -99,12 +101,14 @@ export class Emulator {
     try {
       this.nes.loadROM(bytes);
       if (applyMMC3Timing(this.nes)) console.log('[nes] MMC3: using A12 edge timing');
+      this.romBytes = bytes;
       this.romName = name;
       this.state = 'READY';
       this.message = 'PRESS START';
       return true;
     } catch (e) {
       console.error('ROM load failed:', e);
+      this.romBytes = null;
       this.state = 'NO_ROM';
       this.message = 'BAD ROM';
       return false;
@@ -127,8 +131,7 @@ export class Emulator {
     // stays in the slot, so flicking the switch back on resumes from a boot.
     if (this.state === 'RUNNING') this.state = 'READY';
     this.releaseAll();
-    this.audioRead = 0;
-    this.audioWrite = 0;
+    this.flushAudio();
     if (this.audioCtx && this.audioCtx.state === 'running') this.audioCtx.suspend();
   }
 
@@ -139,20 +142,26 @@ export class Emulator {
   start() {
     if (!this.powered) return;
     if (this.state === 'READY' || this.state === 'CRASHED') {
-      if (this.state === 'CRASHED') this.nes.reset();
+      if (this.state === 'CRASHED') this.reset();
       this.state = 'RUNNING';
       this.initAudio();
     }
   }
 
   reset() {
-    if (this.romName) {
-      this.nes.reset();
-      // nes.reset() builds a fresh mapper, so the timing patch has to be
-      // reapplied or a restart silently drops back to scanline counting.
-      applyMMC3Timing(this.nes);
-      this.state = 'RUNNING';
-    }
+    if (!this.romBytes) return;
+    // nes.reset() clears CPU memory but never re-seats the cartridge, so the
+    // 6502 would come up on an empty bus and crash on the first opcode.
+    // Re-loading the ROM does the reset and maps the banks back in.
+    this.nes.loadROM(this.romBytes);
+    // loadROM builds a fresh mapper, so the timing patch has to be reapplied
+    // or a restart silently drops back to scanline counting.
+    applyMMC3Timing(this.nes);
+    this.flushAudio();
+    this.releaseAll();
+    this.prevKeys = {};
+    this.frameAccumulator = 0;
+    this.state = 'RUNNING';
   }
 
   // Pull the cartridge: stop emulating, silence the APU, and drop the screen
@@ -160,14 +169,12 @@ export class Emulator {
   eject() {
     this.state = 'NO_ROM';
     this.romName = null;
+    this.romBytes = null;
     this.message = 'NO CARTRIDGE';
     this.frameAccumulator = 0;
 
     // Drop queued audio, or the last tone hangs until the buffer drains.
-    this.audioRead = 0;
-    this.audioWrite = 0;
-    this.audioL.fill(0);
-    this.audioR.fill(0);
+    this.flushAudio();
     if (this.audioCtx && this.audioCtx.state === 'running') this.audioCtx.suspend();
 
     // Let go of anything the pad was holding.
@@ -178,6 +185,15 @@ export class Emulator {
   }
 
   // --- Audio --------------------------------------------------------------
+
+  // Drops whatever the APU has already queued. Without it the old tone keeps
+  // playing out of the ring buffer after the machine underneath it changed.
+  flushAudio() {
+    this.audioRead = 0;
+    this.audioWrite = 0;
+    this.audioL.fill(0);
+    this.audioR.fill(0);
+  }
 
   // Must be called from a user gesture or the context stays suspended.
   initAudio() {
