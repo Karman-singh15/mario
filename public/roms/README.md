@@ -17,6 +17,14 @@ alongside the file picker. Drop a `.nes` file in this folder and add an entry:
 An empty array (the default) hides the shelf entirely and leaves the file
 picker as the only way in.
 
+The shelf lists what is **actually deployed**, not what the manifest claims.
+Every entry is checked before it is drawn, so a listed game whose `.nes` never
+made it into the build is quietly left off rather than offered as a button that
+fails. This matters because the manifest is committed and the ROMs beside it
+usually are not: without the check, a deployed site advertises cartridges it
+does not have. If the shelf is empty in production but full locally, that is
+what happened — the files never left your machine.
+
 ## What is safe to put here
 
 Files in this folder get served to everyone who visits the site, so they need to
