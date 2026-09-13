@@ -55,6 +55,32 @@
               <span>Eject</span>
             </button>
           </div>
+
+          <!-- Save slots for whatever is in the slot. Rows are built in JS,
+               since they are per cartridge and change as they are written. -->
+          <div class="saves">
+            <p class="saves__head">
+              Progress
+              <span class="saves__hint" id="saves-hint">
+                <kbd>F5</kbd> save <kbd>F8</kbd> load
+              </span>
+            </p>
+
+            <!-- Standing in for the rack until there is an account to file a
+                 snapshot under. -->
+            <div class="saves__lock" id="saves-lock" hidden>
+              <p class="saves__lock-note" id="saves-lock-note">
+                Progress is kept with your account, not with this browser, so
+                a run you start here is waiting on your phone.
+              </p>
+              <button class="btn-quiet btn-quiet--accent" id="saves-signin">
+                <i class="ph ph-user-circle" aria-hidden="true"></i>
+                <span>Sign in to save</span>
+              </button>
+            </div>
+
+            <ul class="saves__list" id="saves-list" hidden></ul>
+          </div>
         </div>
 
         <!-- Swapped out for the transport while a cartridge is in the slot. -->

@@ -922,6 +922,203 @@ code {
   cursor: default;
 }
 
+/* --- The locked rack ------------------------------------------------------
+   What stands where the slots go before there is an account to file them
+   under. It explains the trade -- sign in, and the run outlives the tab --
+   rather than just refusing.
+   ------------------------------------------------------------------------ */
+
+.saves__lock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.15rem 0 0.3rem;
+}
+
+.saves__lock-note {
+  margin: 0;
+  max-width: 34ch;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.saves__lock .btn-quiet {
+  padding: 0.6rem 1rem;
+  font-size: 0.875rem;
+}
+
+/* --- Save slots -----------------------------------------------------------
+   A rack of snapshots under the transport. Each row is a still of the frame it
+   froze, so the slot is recognised by the moment in the game rather than by a
+   timestamp.
+   ------------------------------------------------------------------------ */
+
+.saves {
+  margin-top: 0.9rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--rule);
+}
+
+.saves__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0 0 0.5rem;
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.saves__hint {
+  letter-spacing: 0.04em;
+  text-transform: none;
+  opacity: 0.85;
+}
+
+.saves__hint kbd {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  border: 1px solid var(--rule);
+  color: var(--ink);
+}
+
+.saves__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+}
+
+.slot {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.35rem 0.4rem;
+  border-radius: 10px;
+  transition: background 160ms ease;
+}
+
+.slot:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+
+/* 8:7.5 -- the shape of an NES frame, so the still is never squeezed. */
+.slot__thumb {
+  flex: none;
+  width: 48px;
+  aspect-ratio: 8 / 7.5;
+  border-radius: 4px;
+  background-color: color-mix(in srgb, var(--ink) 9%, transparent);
+  background-size: cover;
+  background-position: center;
+  /* The still is 128px wide standing in at 48; keep it pixels, not mush. */
+  image-rendering: pixelated;
+}
+
+.slot.is-filled .slot__thumb {
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+
+.slot__meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.slot__line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.slot__meta strong {
+  flex: none;
+  white-space: nowrap;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* Where this slot's newest copy is. Quiet by default -- "synced" is the
+   uneventful case -- and picked out only when the newest copy is somewhere
+   this device has not been yet. */
+.slot__sync {
+  font-family: var(--mono);
+  font-size: 0.5625rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--muted);
+  opacity: 0.7;
+}
+
+.slot__sync.is-elsewhere {
+  color: var(--accent);
+  opacity: 1;
+}
+
+.slot.is-filled .slot__meta strong { color: var(--ink); }
+
+.slot__when {
+  font-family: var(--mono);
+  white-space: nowrap;
+  font-size: 0.625rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.slot__actions {
+  flex: none;
+  display: flex;
+  gap: 0.3rem;
+}
+
+.slot__act {
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: none;
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 160ms ease, border-color 160ms ease, transform 120ms ease;
+}
+
+.slot__act:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+.slot__act:active:not(:disabled) { transform: translateY(1px) scale(0.985); }
+.slot__act:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* An empty slot has nothing to load and an unstarted game nothing to save;
+   both stay in place rather than disappearing, so the rack holds its shape. */
+.slot__act:disabled { opacity: 0.35; cursor: default; }
+
+/* The way back to a copy a newer save displaced. It is a safety net, not an
+   offer: an unlabelled glyph, no border, and it only appears on a slot that
+   actually has one to go back to. */
+.slot__act--icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.3rem 0.4rem;
+  border-color: transparent;
+  opacity: 0.7;
+}
+
+.slot__act--icon i { font-size: 0.95rem; }
+.slot__act--icon:hover:not(:disabled) { opacity: 1; }
+
 .byline {
   margin: 2.25rem 0 0;
   padding-top: 1.25rem;
