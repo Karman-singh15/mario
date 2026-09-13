@@ -23,5 +23,12 @@ dist-ssr
 *.sln
 *.sw?
 
-# Never commit ROMs -- they are copyrighted and must be user-supplied
+# Never commit ROMs -- commercial cartridges are copyrighted, and owning one
+# does not grant the right to serve it to everyone who visits the site.
 *.nes
+
+# The one exception, and it has to be deliberate: ROMs you are allowed to
+# redistribute -- homebrew under a free licence, author-declared freeware, or
+# something you wrote yourself -- placed in this folder on purpose. Nothing is
+# committable by dropping it next to the others.
+!public/roms/homebrew/*.nes

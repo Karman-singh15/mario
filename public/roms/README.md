@@ -43,9 +43,24 @@ their own machine and nothing is ever uploaded.
 ## Note on git
 
 The repository root `.gitignore` excludes `*.nes` so a ROM cannot be committed by
-accident. If you deliberately want to ship redistributable homebrew with the
-site, add an exception:
+accident — which is also why the shelf is empty on a fresh deploy.
 
-```gitignore
-!public/roms/*.nes
+There is one exception, and taking it has to be deliberate: **`public/roms/homebrew/`**
+is committable. Put a redistributable ROM there, list it in `library.json` with
+the folder in the path, and it ships with the site:
+
+```json
+[
+  { "title": "Lan Master", "file": "homebrew/lanmaster.nes", "note": "Puzzle" }
+]
 ```
+
+Anything dropped beside this README stays ignored, so a commercial cartridge
+cannot be published by putting it in the wrong place.
+
+Places to find games that are free to redistribute:
+
+- [itch.io's NES tag](https://itch.io/games/tag-nes) — already linked from the
+  page itself
+- NESdev competition entries, most released under free licences
+- Anything you wrote yourself
