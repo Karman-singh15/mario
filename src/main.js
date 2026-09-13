@@ -262,19 +262,82 @@ window.addEventListener('keydown', (e) => {
 });
 
 // --- Drag and drop ----------------------------------------------------------
+//
+// Three things have to be right for a file dropped from the desktop to arrive,
+// and getting any of them wrong looks identical from the outside: nothing
+// happens at all.
+//
+// 1. Both dragenter and dragover must be cancelled. Cancelling dragover alone
+//    is enough in some browsers and not others, and an uncancelled drag is
+//    refused before `drop` is ever dispatched.
+// 2. dropEffect has to be set. Left alone it can resolve to "none", which
+//    shows the no-entry cursor and drops the file on the floor.
+// 3. The drag has to survive crossing elements. Chrome fires dragleave with a
+//    null relatedTarget when moving *within* the page, not only when leaving
+//    it, so a naive check tears the target down mid-drag.
+
+const screenWell = document.querySelector('#screen-well');
+
+// Counting enters against leaves is what distinguishes crossing an element
+// inside the page from actually leaving the window.
+let dragDepth = 0;
+
+function overScreen(e) {
+  return screenWell.contains(e.target) || e.target === screenWell;
+}
+
+// A drag carrying files, rather than selected text or a link from another tab.
+function carriesFile(e) {
+  const dt = e.dataTransfer;
+  if (!dt) return false;
+  return Array.from(dt.types || []).includes('Files');
+}
+
+function showDrag(on, onScreen = false) {
+  if (!on) dragDepth = 0;
+  document.body.classList.toggle('dragging', on);
+  screenWell.classList.toggle('is-target', on && onScreen);
+}
+
+window.addEventListener('dragenter', (e) => {
+  if (!carriesFile(e)) return;
+  e.preventDefault();
+  dragDepth++;
+  showDrag(true, overScreen(e));
+});
 
 window.addEventListener('dragover', (e) => {
+  if (!carriesFile(e)) return;
   e.preventDefault();
-  document.body.classList.add('dragging');
+  // Says "this page will take a copy of that file", which is also what makes
+  // the cursor show the drop is allowed.
+  e.dataTransfer.dropEffect = 'copy';
+  showDrag(true, overScreen(e));
 });
+
 window.addEventListener('dragleave', (e) => {
-  if (e.relatedTarget === null) document.body.classList.remove('dragging');
+  if (!carriesFile(e)) return;
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (dragDepth === 0) showDrag(false);
 });
+
 window.addEventListener('drop', (e) => {
   e.preventDefault();
-  document.body.classList.remove('dragging');
-  acceptROMFile(e.dataTransfer.files[0]);
+  showDrag(false);
+
+  // A drag from another browser tab carries a URL, not a file. Saying so beats
+  // the silence that a missing file used to produce.
+  const file = e.dataTransfer && e.dataTransfer.files[0];
+  if (!file) {
+    setStatus('Drop a .nes file from your computer');
+    return;
+  }
+  acceptROMFile(file);
 });
+
+// Dropping anywhere else on the desktop-facing window would otherwise make the
+// browser navigate to the file, replacing the page with a download.
+window.addEventListener('dragend', () => showDrag(false));
 
 loadSavedROM().then((saved) => {
   if (!saved || emulator.state !== 'NO_ROM') return;

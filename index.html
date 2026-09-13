@@ -108,7 +108,14 @@
                 <span class="screen__led" id="power-led" aria-hidden="true"></span>
                 <span class="screen__battery-label">Battery</span>
               </div>
-              <div class="screen__well" id="screen-well"></div>
+              <div class="screen__well" id="screen-well">
+                <!-- Sits over the glass and lights up while a file is being
+                     dragged, so the screen reads as somewhere to drop one. -->
+                <span class="screen__drop" aria-hidden="true">
+                  <i class="ph ph-download-simple"></i>
+                  Drop cartridge
+                </span>
+              </div>
             </div>
           </div>
 

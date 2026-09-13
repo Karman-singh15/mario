@@ -1017,24 +1017,64 @@ code {
   color: var(--muted);
 }
 
-/* --- Cartridge drop ------------------------------------------------------- */
+/* --- Cartridge drop -------------------------------------------------------
+   The page as a whole accepts a dropped file, but the screen is the thing that
+   looks like a slot, so that is where the invitation appears. A full-page
+   overlay stays behind it as the coarse target: the drop works anywhere.
+   ------------------------------------------------------------------------ */
 
+/* The coarse target: the drop works anywhere on the page, so the whole page
+   answers. It stays wordless -- the screen says what to do, and two captions
+   saying the same thing is one too many. */
 body.dragging::after {
-  content: "Drop the cartridge";
+  content: "";
   position: fixed;
   inset: 0.75rem;
   z-index: 40;
-  display: grid;
-  place-items: center;
   border: 1px dashed var(--accent);
   border-radius: 10px;
-  background: color-mix(in srgb, var(--paper) 82%, transparent);
-  font-family: var(--mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--accent);
+  /* Light enough that the console still reads as the thing being aimed at --
+     the console sits in its own stacking context under this, so a heavy wash
+     would mute the very target it is pointing to. */
+  background: color-mix(in srgb, var(--paper) 30%, transparent);
   pointer-events: none;
+}
+
+/* The screen is the part of the console that can hold a cartridge, so it
+   answers the drag directly rather than leaving the whole page to do it. */
+.screen__well { position: relative; }
+
+.screen__drop {
+  position: absolute;
+  inset: 0;
+  z-index: 41;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  /* The shell is tilted, so this rides the same plane as the glass. */
+  border: 2px dashed rgba(255, 255, 255, 0.8);
+  /* Opaque: the attract screen underneath has its own caption, and letting it
+     show through turns both into mud. */
+  background: #A32C4E;
+  color: #FFFFFF;
+  font-family: var(--mono);
+  font-size: 0.5625rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-align: center;
+  opacity: 0;
+  transform: scale(0.97);
+  transition: opacity 160ms ease, transform 160ms ease;
+  pointer-events: none;
+}
+
+.screen__drop i { font-size: 1.4rem; }
+
+.screen__well.is-target .screen__drop {
+  opacity: 1;
+  transform: scale(1);
 }
 
 /* --- Motion --------------------------------------------------------------- */
