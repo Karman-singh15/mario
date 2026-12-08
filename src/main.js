@@ -6,11 +6,13 @@ import './style.css';
 import '@phosphor-icons/web/regular';
 
 import { Emulator } from './emulator.js';
-import { saveROM, loadSavedROM, clearROM } from './rom-store.js';
+import {
+  saveROM, loadSavedROM, clearROM, addToShelf, listShelf
+} from './rom-store.js';
 import { loadLibrary, fetchCartridge } from './library.js';
 import {
   AUTO_SLOT, MANUAL_SLOTS, putState, getState, getPackedState, listStates,
-  cacheRemoteState, backupState, getBackupState, markSynced
+  cacheRemoteState, backupState, getBackupState, markSynced, romFingerprint
 } from './save-state.js';
 import { Auth } from './auth.js';
 import { RemoteSaves } from './remote-saves.js';
@@ -546,7 +548,12 @@ async function acceptROMFile(file) {
 
   if (emulator.loadROM(bytes, name)) {
     await saveROM(name, bytes);
-    markActive(null);          // a hand-picked file is not one of ours
+    // Signed in, a dropped cartridge also stocks this account's shelf.
+    if (auth.signedIn) {
+      await addToShelf(auth.userId, romFingerprint(bytes), name, bytes);
+      await renderShelf();
+    }
+    markActive(name);
     setStatus(`${name} inserted`);
     setPower(true);
     emulator.start();
@@ -564,6 +571,8 @@ fileInput.addEventListener('change', (e) => acceptROMFile(e.target.files[0]));
 
 const shelfList = document.querySelector('#shelf-list');
 const shelfEmpty = document.querySelector('#shelf-empty');
+const shelfSignin = document.querySelector('#shelf-signin');
+const shelfEmptyText = document.querySelector('#shelf-empty-text');
 const menuItems = [];
 
 // Only the cartridge actually in the slot reads as selected.
@@ -579,7 +588,8 @@ async function insertFromShelf(game, item) {
   setStatus(`Loading ${game.title}`);
 
   try {
-    const bytes = await fetchCartridge(game.file);
+    // The account's own games are already in hand; the site's are fetched.
+    const bytes = game.bytes || await fetchCartridge(game.file);
     if (!emulator.loadROM(bytes, game.title)) {
       setStatus('Could not read that cartridge');
       return;
@@ -601,24 +611,29 @@ async function insertFromShelf(game, item) {
   }
 }
 
-loadLibrary().then((games) => {
-  if (!games.length) {
-    // Only whoever runs the site can stock the shelf, so only they get told how.
-    if (import.meta.env.DEV) {
-      shelfEmpty.textContent =
-        'Shelf empty. Add a .nes to public/roms/ and list it in library.json.';
-    }
-    return;
-  }
+// The site's games are looked up once; the signed-in account's are re-read
+// whenever the account changes or it stocks something new.
+const siteGames = loadLibrary();
 
-  shelfEmpty.hidden = true;
+async function renderShelf() {
+  const owner = auth.userId;
+  const games = [...await siteGames, ...(owner ? await listShelf(owner) : [])];
+  if (auth.userId !== owner) return;   // signed out or switched mid-read
+
+  shelfList.replaceChildren();
+  menuItems.length = 0;
+  shelfEmpty.hidden = games.length > 0;
+  shelfSignin.hidden = auth.signedIn;
+  shelfEmptyText.textContent = auth.signedIn
+    ? 'Drop your .nes files onto this page to stock up.'
+    : 'and drop your .nes files to stock up.';
 
   for (const game of games) {
     const item = document.createElement('button');
     item.type = 'button';
     item.className = 'menu__item';
     item.dataset.title = game.title;
-    item.setAttribute('aria-pressed', 'false');
+    item.setAttribute('aria-pressed', String(game.title === emulator.romName));
 
     const label = document.createElement('span');
     label.textContent = game.title;
@@ -638,7 +653,7 @@ loadLibrary().then((games) => {
     shelfList.append(row);
     menuItems.push(item);
   }
-});
+}
 
 // --- Transport --------------------------------------------------------------
 
@@ -776,6 +791,7 @@ const savesSigninBtn = document.querySelector('#saves-signin');
 
 signinBtn.addEventListener('click', () => auth.signIn());
 savesSigninBtn.addEventListener('click', () => auth.signIn());
+shelfSignin.addEventListener('click', () => auth.signIn());
 
 // The topbar holds one of two things: an invitation, or Clerk's own account
 // menu. Never both, and never an invitation that cannot be accepted.
@@ -796,6 +812,7 @@ function renderAccount() {
   const unavailable = !auth.configured || auth.failed;
   signinBtn.disabled = unavailable;
   savesSigninBtn.disabled = unavailable;
+  shelfSignin.disabled = unavailable;
   // The offer has to match what this copy of the site can actually do: with
   // no sync configured, progress is real but it stays on this device.
   if (unavailable) {
@@ -814,10 +831,12 @@ function renderAccount() {
 auth.onChange(() => {
   renderAccount();
   refreshSlots();
+  renderShelf();
   if (auth.signedIn) setStatus(`Signed in as ${auth.displayName}`);
 });
 
 renderAccount();
+renderShelf();
 auth.load();
 
 // --- Loop -------------------------------------------------------------------

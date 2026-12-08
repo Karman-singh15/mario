@@ -81,3 +81,38 @@
 3. **Edit `node_modules` by hand**: would be wiped on the next install or deploy.
 4. **Chosen: a small postinstall script.** No new dependency, saves keep working, and the script says to delete it when upgrading jsnes.
 - Had to restart the dev server, because Vite caches a pre-bundled copy of jsnes. Restarted after the clean install; it's still on port 5174.
+
+## 2026-12-09 — Commit and push
+
+**Prompt:** "commit and push", then "use" to approve the proposed message.
+
+**Changed:**
+- Committed `e05d511` ("fix scrambled sprites, make every console key clickable") on `main` and pushed to `origin`. It covers `index.html`, `package.json`, `src/style.css`, `scripts/patch-jsnes.mjs` and `TASK_LOG.md`.
+
+**Decisions:**
+- One commit for all of today's changes, in the repo's lowercase style, with a bullet per change. The user approved the message as proposed.
+- Committed straight to `main` (the checked-out branch), with no attribution trailer, per the user's standing rules.
+
+## 2026-12-09 — Each user stocks their own shelf, kept in their browser
+
+**Prompt:** "here just say login and drop your nes files to stockup and then store every users game in their local browser" (screenshot of the empty "Play one of these" shelf on the deployed site). Mid-task: "also if there is no game rem the pink outline and also" (message cut off).
+
+**Changed:**
+- `src/rom-store.js`: added `addToShelf(userId, romId, name, bytes)` and `listShelf(userId)`. They store into the existing IndexedDB database (`gameboy-rom-store`), keyed `shelf:<userId>:<romId>`.
+- `src/main.js`:
+  - Dropping or choosing a `.nes` while signed in also adds it to that account's shelf.
+  - The shelf is now drawn by `renderShelf()`: the site's own games (from `library.json`) plus the signed-in account's games. It redraws on sign-in, sign-out, account switch, and after a game is added.
+  - Shelf games carry their bytes, so `insertFromShelf` skips the fetch for them.
+  - Removed the dev-only "Shelf empty. Add a .nes to public/roms/…" message; `library.js` already warns in the dev console.
+- `index.html`: the empty-shelf text is now "**Log in** and drop your .nes files to stock up". "Log in" is a button that opens the Clerk sign-in, styled like the page's other links. Once signed in it reads "Drop your .nes files onto this page to stock up."
+- `src/style.css`: `.menu:empty { display: none; }` hides the pink outline when there are no games, and `.picker__signin` strips the button chrome off the "Log in" link.
+
+**Decisions:**
+- ROMs never leave the device: IndexedDB only, nothing uploaded to Supabase. That keeps the site from hosting anyone's cartridges, the same line drawn in the previous entry.
+- Keyed by user id plus ROM fingerprint (`romFingerprint`, already used for saves), so the same file dropped twice is stored once, and each account only sees its own games on a shared browser.
+- Signed out, dropping a file still plays it as before. It just isn't stocked, since the user asked for stocking to follow login.
+- Reused the existing DB and helpers instead of a new store, and reused `.picker__link` for the login link.
+- Gave signed-in users their own sentence; otherwise hiding "Log in" would have left "and drop your .nes files…".
+- No way to remove a game from the shelf yet; left for when it's asked for.
+
+**Verified in the browser** (with the local commercial ROMs moved aside temporarily to mimic the deploy, then restored): signed out shows the login line and no outline; signed in shows the drop line; a dropped test cartridge appears on the shelf, isn't duplicated when dropped again, survives eject and a page reload, and isn't visible to a different account or when signed out. The sign-in was faked in the dev page only, and the test entries were deleted afterwards.

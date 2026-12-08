@@ -824,6 +824,17 @@ code {
 
 .picker__link i { font-size: 0.9em; }
 
+/* "Log in" in the empty shelf: a button, dressed as the link beside it. */
+.picker__signin {
+  padding: 0;
+  border-top: 0;
+  border-left: 0;
+  border-right: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
 /* --- Game menu ------------------------------------------------------------ */
 
 .menu {
@@ -840,6 +851,9 @@ code {
   border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--rule));
   border-radius: 14px;
 }
+
+/* No games, no frame: an empty outline reads as something failed to load. */
+.menu:empty { display: none; }
 
 .menu__item {
   width: 100%;

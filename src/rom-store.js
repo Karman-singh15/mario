@@ -59,3 +59,39 @@ export async function clearROM() {
     console.warn('Could not clear ROM:', e);
   }
 }
+
+// --- Each account's own shelf -----------------------------------------------
+//
+// Cartridges a signed-in visitor has dropped in, kept in this browser under
+// their account so they are on offer next visit. Keyed `shelf:<user>:<romId>`:
+// the same file dropped twice lands on the same key, and one account's games
+// are a single key range. Nothing here leaves the device.
+
+const shelfRange = (userId) =>
+  IDBKeyRange.bound(`shelf:${userId}:`, `shelf:${userId}:￿`);
+
+export async function addToShelf(userId, romId, name, bytes) {
+  try {
+    const db = await openDB();
+    await tx(db, 'readwrite', (s) =>
+      s.put({ name, bytes, addedAt: Date.now() }, `shelf:${userId}:${romId}`)
+    );
+    db.close();
+  } catch (e) {
+    console.warn('Could not add to shelf:', e);
+  }
+}
+
+export async function listShelf(userId) {
+  try {
+    const db = await openDB();
+    const recs = await tx(db, 'readonly', (s) => s.getAll(shelfRange(userId)));
+    db.close();
+    return recs
+      .sort((a, b) => a.addedAt - b.addedAt)
+      .map((r) => ({ title: r.name, bytes: new Uint8Array(r.bytes) }));
+  } catch (e) {
+    console.warn('Could not read shelf:', e);
+    return [];
+  }
+}
