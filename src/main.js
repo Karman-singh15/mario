@@ -6,6 +6,7 @@ import './style.css';
 import '@phosphor-icons/web/regular';
 
 import { Emulator } from './emulator.js';
+import { keyLabel, RESERVED } from './controls.js';
 import {
   saveROM, loadSavedROM, clearROM, addToShelf, listShelf
 } from './rom-store.js';
@@ -86,7 +87,7 @@ function syncKeys() {
 
 // Each legend row lights up while its key is held, so the mapping is provable.
 const legendRows = [...document.querySelectorAll('.keys li')];
-const LEGEND_KEYS = [['up', 'down', 'left', 'right'], ['a'], ['b'], ['start']];
+const LEGEND_KEYS = [['up', 'down', 'left', 'right'], ['a'], ['b'], ['start'], ['select']];
 
 function updateLegend() {
   const keys = emulator.controls.keys;
@@ -95,6 +96,66 @@ function updateLegend() {
     row.classList.toggle('is-live', live);
   });
 }
+
+// --- Rebinding keys ---------------------------------------------------------
+//
+// Each key in the legend is a button: click it, press the new key. The next
+// keydown is caught before anything else sees it, so it is not also played.
+
+const controls = emulator.controls;
+const bindEls = [...document.querySelectorAll('[data-bind]')];
+const keysReset = document.querySelector('#keys-reset');
+let listening = null;
+
+function renderBindings() {
+  for (const el of bindEls) {
+    const label = keyLabel(controls.bindings[el.dataset.bind][0]);
+    el.textContent = el === listening ? 'Press a key' : label;
+    el.classList.toggle('is-listening', el === listening);
+    el.setAttribute('aria-label', `${el.dataset.name}: ${label}. Click to change`);
+  }
+  keysReset.hidden = !controls.customised;
+}
+
+function stopListening() {
+  if (!listening) return;
+  listening.blur();   // a focused button would re-open on the next Space
+  listening = null;
+  renderBindings();
+}
+
+for (const el of bindEls) {
+  el.addEventListener('click', () => {
+    listening = listening === el ? null : el;
+    renderBindings();
+  });
+}
+
+window.addEventListener('keydown', (e) => {
+  if (!listening) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  const key = e.key.toLowerCase();
+  if (key === 'escape') return stopListening();
+  if (RESERVED.has(key)) return setStatus(`${keyLabel(key)} is kept for the page`);
+  controls.rebind(listening.dataset.bind, key);
+  setStatus(`${listening.dataset.name} is now ${keyLabel(key)}`);
+  stopListening();
+}, true);
+
+// Clicking anywhere else gives up on the rebind.
+document.addEventListener('pointerdown', (e) => {
+  if (listening && !e.target.closest('[data-bind]')) stopListening();
+});
+
+keysReset.addEventListener('click', () => {
+  controls.reset();
+  setStatus('Keys reset');
+  stopListening();
+  renderBindings();
+});
+
+renderBindings();
 
 // --- Cartridge --------------------------------------------------------------
 
@@ -688,7 +749,7 @@ ejectBtn.addEventListener('click', async () => {
 });
 
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && emulator.state === 'READY') {
+  if (controls.byKey.get(e.key.toLowerCase()) === 'start' && emulator.state === 'READY') {
     setPower(true);
     emulator.start();
     setStatus('');

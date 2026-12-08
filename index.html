@@ -187,26 +187,42 @@
       <aside class="legend reveal" style="--d: 120ms">
         <h2 class="legend__title">How to play</h2>
 
+        <p class="legend__note">
+          <i class="ph ph-keyboard" aria-hidden="true"></i>
+          Click a key to change it. Your keys are saved in this browser.
+          <button class="legend__reset" id="keys-reset" type="button" hidden>Reset to defaults</button>
+        </p>
+
         <ul class="keys">
           <li>
             <span class="cap cap--dpad" aria-hidden="true"></span>
             <span class="keys__name">Move</span>
-            <span class="keys__hint">Arrow keys</span>
+            <span class="keys__hint">
+              <button class="keybind" data-bind="up" data-name="Up" type="button"></button>
+              <button class="keybind" data-bind="down" data-name="Down" type="button"></button>
+              <button class="keybind" data-bind="left" data-name="Left" type="button"></button>
+              <button class="keybind" data-bind="right" data-name="Right" type="button"></button>
+            </span>
           </li>
           <li>
             <span class="cap cap--round" aria-hidden="true">A</span>
             <span class="keys__name">Jump</span>
-            <span class="keys__hint">Z key</span>
+            <span class="keys__hint"><button class="keybind" data-bind="a" data-name="Jump" type="button"></button></span>
           </li>
           <li>
             <span class="cap cap--round" aria-hidden="true">B</span>
             <span class="keys__name">Run</span>
-            <span class="keys__hint">X key</span>
+            <span class="keys__hint"><button class="keybind" data-bind="b" data-name="Run" type="button"></button></span>
           </li>
           <li>
             <span class="cap cap--pill" aria-hidden="true"></span>
             <span class="keys__name">Start</span>
-            <span class="keys__hint">Enter key</span>
+            <span class="keys__hint"><button class="keybind" data-bind="start" data-name="Start" type="button"></button></span>
+          </li>
+          <li>
+            <span class="cap cap--pill" aria-hidden="true"></span>
+            <span class="keys__name">Select</span>
+            <span class="keys__hint"><button class="keybind" data-bind="select" data-name="Select" type="button"></button></span>
           </li>
         </ul>
 

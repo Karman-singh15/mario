@@ -1,5 +1,5 @@
 import { NES, Controller } from 'jsnes';
-import { Controls } from './controls.js';
+import { Controls, keyLabel } from './controls.js';
 import { applyMMC3Timing } from './mmc3-timing.js';
 import { romFingerprint } from './save-state.js';
 
@@ -396,7 +396,7 @@ export class Emulator {
     } else if (this.state === 'READY') {
       // Blink so it reads as an attract screen.
       if (Math.floor(t / 500) % 2 === 0) {
-        ctx.fillText('ENTER  OR  CLICK START', NES_WIDTH / 2, 140);
+        ctx.fillText(`${keyLabel(this.controls.bindings.start[0]).toUpperCase()}  OR  CLICK START`, NES_WIDTH / 2, 140);
       }
       ctx.fillText(this.romName.slice(0, 24).toUpperCase(), NES_WIDTH / 2, 176);
     } else if (this.state === 'CRASHED') {

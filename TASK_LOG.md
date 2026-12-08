@@ -116,3 +116,25 @@
 - No way to remove a game from the shelf yet; left for when it's asked for.
 
 **Verified in the browser** (with the local commercial ROMs moved aside temporarily to mimic the deploy, then restored): signed out shows the login line and no outline; signed in shows the drop line; a dropped test cartridge appears on the shelf, isn't duplicated when dropped again, survives eject and a page reload, and isn't visible to a different account or when signed out. The sign-in was faked in the dev page only, and the test entries were deleted afterwards.
+
+## 2026-12-09 — Commit the per-user shelf; customisable keys
+
+**Prompt:** "yes use these and after that also the keys here like make them so i can set them as my own preference and make it clear that it can be customised"
+
+**Committed:** `3c4b916` ("let each account stock its own shelf, kept in the browser") on `main`, pushed to `origin`, with the message the user approved.
+
+**Changed (not committed yet):**
+- `src/controls.js`: key bindings are now data instead of hardcoded `if`s. The defaults are the same as before (arrows/WASD, Z/Space, X, Enter, Shift). Added `rebind`, `reset`, `customised`, `keyLabel` and a `RESERVED` set. Bindings are saved to `localStorage` (`handheld:keys`) and read back on load; unreadable storage falls back to the defaults. Any bound key now suppresses the browser's default action (it used to be only arrows, Space and Enter), except when Cmd, Ctrl or Alt is held, so browser shortcuts still work.
+- `index.html`: in the "How to play" panel, every key hint is now a clickable keycap: Move gets four (↑ ↓ ← →), and Jump, Run, Start and a new **Select** row get one each. Added a note under the title: "Click a key to change it. Your keys are saved in this browser." It has a keyboard icon and a "Reset to defaults" link that only appears once something has been changed.
+- `src/main.js`: rebinding UI. Click a keycap and it shows "Press a key"; the next key press is captured before the game or the page sees it. Escape or clicking elsewhere cancels. The status line confirms ("Jump is now K"). The legend's highlight-while-held now includes Select. "Press Start to begin" follows the Start binding instead of a hardcoded Enter.
+- `src/emulator.js`: the on-screen "ENTER OR CLICK START" now shows whatever key Start is bound to.
+- `src/style.css`: styles for the keycaps (hover and "press a key" states in the accent), the note and the reset link.
+
+**Decisions:**
+- Saved per browser in `localStorage`, not per account, since key preferences depend on the keyboard in front of you more than on who's signed in. Easy to move to the account later.
+- A rebound button gets exactly one key (dropping secondary defaults like WASD and Space for that button). This keeps "what does this button use" readable from the single keycap.
+- Choosing a key that another button already uses **swaps** them rather than leaving the other button with no key.
+- Reserved keys: Escape (cancels), Tab (keyboard navigation), F5 and F8 (quick save and load). Pressing one shows "… is kept for the page" and keeps waiting.
+- The keycap is blurred after each rebind; otherwise pressing Space in-game would re-open the focused button.
+
+**Verified in the browser** with real clicks and key presses: rebinding Jump to K, swapping Jump onto X (Run took K), Tab refused, Escape cancels, bindings survive a reload, reset restores the defaults and clears storage, a rebound key drives the pad and the old key no longer does. The test bindings were reset afterwards. Build and the MMC3 test still pass.
