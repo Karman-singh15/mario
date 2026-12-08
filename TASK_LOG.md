@@ -1,0 +1,83 @@
+# Task Log
+
+## 2026-12-09 — Reinstall dependencies
+
+**Prompt:** "can you redownload the dependencies after deleting"
+
+**Changed:**
+- Deleted `node_modules/` and reinstalled with `npm ci` (550 packages). No tracked files changed.
+
+**Decisions:**
+- Task log: asked whether to keep one; user chose **yes**, so this file was created.
+- Used `npm ci` instead of `npm install` so the install matches `package-lock.json` exactly and doesn't rewrite the lockfile.
+- Did not run `npm audit fix` for the 25 reported vulnerabilities (14 moderate, 9 high, 2 critical): it can bump versions and wasn't asked for.
+
+## 2026-12-09 — Make A, B, Select and Start clickable
+
+**Prompt:** "make the a b select and start buttons also clickable"
+
+**Changed:**
+- `src/style.css`: added `transform-style: preserve-3d` to `.console__controls`, `.console__menu`, `.dpad` and `.face`.
+
+**Decisions:**
+- The click handlers already existed in `src/main.js` (`[data-btn]` → `setVirtual`), so no JS change was needed. The real problem was hit-testing: the console is turned with `rotateY(-8deg)` and `preserve-3d`, but the key wrappers were flat. On the far (right) side of the turned shell, the flat wrapper hit-tested in front of its own keys. A, B and Start were swallowed; the D-pad and Select, on the near side, worked.
+- Fixed it by keeping the wrappers in the 3D context instead of toggling `pointer-events`. That way the keys' existing Z offsets actually put them in front of the shell, and no other element can be hit-tested ahead of them.
+- Checked in the browser: every button's center hits the right button, real clicks on A, B, Select and Start fire, and the console looks the same as before.
+
+## 2026-12-09 — Pink accent on the game list
+
+**Prompt:** "make this is also a little accent of the pink we are using" (with a screenshot of the "Play one of these" list)
+
+**Changed:**
+- `src/style.css`, `.menu__note`: genre labels (Adventure, Platformer, Puzzle) now use `color-mix(var(--accent) 75%, var(--muted))`, a softened pink.
+- `src/style.css`, `.menu__item:hover`: the hover background is now 12% accent instead of 8% ink.
+
+**Decisions:**
+- Kept it to "a little": game titles stay white, so the pink is limited to the small mono labels and the hover state. The selected game is still the only full-pink row.
+- Reused `--accent` and the same 12% tint as the `.btn-quiet--accent` hover, so the list matches the "Insert your own cartridge" button beneath it. Both themes pick it up through the variable.
+
+## 2026-12-09 — Outline around the game list
+
+**Prompt:** "also add smart outline around this" (the "Play one of these" list)
+
+**Changed:**
+- `src/style.css`, `.menu`: added `padding: 4px`, a 1px border mixing 28% `--accent` into `--rule`, and `border-radius: 14px`.
+
+**Decisions:**
+- "Smart" taken to mean an outline that fits the rows inside rather than a plain box. The rows have a 10px radius and sit 4px inside, so the outline uses 14px (10 + 4) and the corners stay concentric. The hover highlight lines up with the frame.
+- Tinted the border faintly pink so it belongs with the accent labels added in the previous change, without competing with the selected row or the accent button below.
+- Checked that the 3 games still fit inside `max-height: 9.5rem` without scrolling.
+
+## 2026-12-09 — Twitter and LinkedIn links in the byline
+
+**Prompt:** "CSS, a canvas, and a 6502 instead of this add my twitter and linkedin links"
+
+**Changed:**
+- `index.html`: replaced the "CSS, a canvas, and a 6502" line under "Built by Karman Singh" with links to the user's X/Twitter and LinkedIn profiles (URLs given by the user in chat). Both open in a new tab with `rel="noopener"`.
+- `src/style.css`: added `.byline .byline__links { display: flex; gap: 1rem; }` so the two links sit side by side.
+
+**Decisions:**
+- Asked for the profile URLs instead of guessing handles.
+- Reused the existing `.picker__link` style (accent text, soft accent underline) so the links match the rest of the page's pink accent.
+- Used Phosphor's `ph-x-logo` and `ph-linkedin-logo` icons, already installed via `@phosphor-icons/web`, so no new dependency.
+- Labelled the X link "Twitter" because that's what the user called it.
+- Used a more specific selector instead of `!important` to override `.byline span { display: block }`.
+
+## 2026-12-09 — Fix scrambled Mario characters (jsnes sprite bug)
+
+**Prompt:** "why are the mario characters weird fix that?" (with a screenshot of the SMB3 title screen showing broken sprites)
+
+**Root cause:** jsnes 2.1.0 has an off-by-one bug in its 8x16 sprite renderer (`node_modules/jsnes/src/ppu/index.js`). For odd tile indexes (pattern table `$1000`) it uses `(sprTile & 0xfe) - 1 + 256`, one tile too early, so every 8x16 sprite from that table draws mismatched halves. SMB3 draws its characters exactly this way.
+- Ruled out our own MMC3 timing patch (`src/mmc3-timing.js`) first: headless renders of SMB3 with and without it matched pixel for pixel, and both were broken.
+- Confirmed the fix headlessly: correcting that one line made the Goomba, Koopa shell, Mario and Buzzy Beetle render correctly. Then checked again in the running app.
+
+**Changed:**
+- New `scripts/patch-jsnes.mjs`: replaces the buggy expression with `topTileNum + 256`. Does nothing if the bug isn't there, so it's safe to run repeatedly.
+- `package.json`: added `"postinstall": "node scripts/patch-jsnes.mjs"`, so every `npm install` / `npm ci` (locally and on deploy) re-applies the fix. Checked with a clean `npm ci`. The lockfile is unchanged.
+
+**Options considered:**
+1. **Upgrade to jsnes 3.1.0**: its rewritten sprite code doesn't have the bug, but 3.x save states carry a version number and reject saves from 2.x (2.1.0 writes none). Every existing local and Supabase-synced save would stop loading. Not chosen; this is a bigger decision for the user.
+2. **`patch-package`**: would work, but adds a dependency for a one-line string replace.
+3. **Edit `node_modules` by hand**: would be wiped on the next install or deploy.
+4. **Chosen: a small postinstall script.** No new dependency, saves keep working, and the script says to delete it when upgrading jsnes.
+- Had to restart the dev server, because Vite caches a pre-bundled copy of jsnes. Restarted after the clean install; it's still on port 5174.

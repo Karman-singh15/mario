@@ -351,6 +351,14 @@ code {
 
 .key:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
+/* Key wrappers stay in the shell's 3D space. Flattened, they hit-test in front
+   of their own keys on the far (right) side of the turned shell, so A, B and
+   Start ignored clicks. */
+.console__controls,
+.console__menu,
+.dpad,
+.face { transform-style: preserve-3d; }
+
 /* --- D-pad ---------------------------------------------------------------- */
 
 .dpad {
@@ -826,6 +834,11 @@ code {
   gap: 2px;
   max-height: 9.5rem;
   overflow-y: auto;
+  /* Rows (10px radius) sit 4px inside, so the outline is 14px and the corners
+     stay concentric. Faintly pink to belong with the accent rows inside. */
+  padding: 4px;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--rule));
+  border-radius: 14px;
 }
 
 .menu__item {
@@ -848,8 +861,9 @@ code {
   transition: background 160ms ease, color 160ms ease, border-color 160ms ease;
 }
 
+/* Hover tints in the accent, matching the "Insert your own cartridge" button. */
 .menu__item:hover {
-  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
 .menu__item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -866,7 +880,7 @@ code {
   font-family: var(--mono);
   font-size: 0.6875rem;
   letter-spacing: 0.04em;
-  color: var(--muted);
+  color: color-mix(in srgb, var(--accent) 75%, var(--muted));
 }
 
 /* --- Transport ------------------------------------------------------------ */
@@ -1138,6 +1152,7 @@ code {
   text-transform: none;
   letter-spacing: 0.04em;
 }
+.byline .byline__links { display: flex; gap: 1rem; }
 
 /* --- Legend --------------------------------------------------------------- */
 
